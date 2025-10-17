@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <script>
+        // Vercel behaves weirdly when the page is loaded without 
+        // a trailing slash, e.g. someurl/dashboard instead of 
+        // someurl/dashboard/
+        if (!window.location.pathname.endsWith('/')) {
+            window.location.href += '/'
+        }
+    </script>
+
+    <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png">
+    <link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32x32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="/icons/favicon-16x16.png">
+    <link rel="manifest" href="/icons/site.webmanifest">
+    <link rel="mask-icon" href="/icons/safari-pinned-tab.svg" color="#5bbad5">
+    <link rel="shortcut icon" href="/icons/favicon.ico">
+    <meta name="msapplication-TileColor" content="#2b5797">
+    <meta name="msapplication-config" content="/icons/browserconfig.xml">
+    <meta name="theme-color" content="#ffffff">
+
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Mock API Dashboard</title>
+    
+    <link rel="stylesheet" href="css/bootstrap.min.css" type="text/css">
+
+    <!-- Sweetalert2 Default Theme -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@sweetalert2/theme-default@5.0.8/default.min.css" integrity="sha256-v43W/NzPbaavipHsTh1jdc2zWJ1YSTzJlBajaQBPSlw=" crossorigin="anonymous">
+
+    <link rel="stylesheet" href="css/main.css">
+</head>
+<body>
+    <div class="container-fluid p-3 m-4">
+        <div class="row p-5 rounded-corners bg-dark text-light">
+            <div class="col">
+                <h1>Mock API Dashboard</h1>
+                <p>
+                    Quickly create and manage your Mock API URLs.
+                </p>
+            </div>
+        </div>
+
+        <div class="row p-5" id="start-button-row">
+            <div class="col">
+                <div class="vstack gap-2">
+                    <button class="btn btn-primary btn-lg shadow text-start" onclick="openServerConfig()">
+                        <i class="bi bi-cloud me-2"></i>
+                        Open Server Configuration
+                    </button>
+
+                    <button class="btn btn-primary btn-lg shadow text-start" onclick="createEmptyConfiguration()">
+                        <i class="bi bi-plus-lg"></i>
+                        Create Empty Configuration
+                    </button>
+
+                    <button class="btn btn-primary btn-lg shadow text-start" onclick="uploadConfig()">
+                        <i class="bi bi-upload me-2"></i>
+                        Upload Mock API Config File
+                    </button>
+
+                    <a class="btn btn-primary btn-lg shadow text-start" href="github-auth/">
+                        <i class="bi bi-github me-2"></i>
+                        Manage Github Integration
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <div id="dashboard-config-values" class="p-5 mt-4 rounded-corners shadow" style="display:none;">
+            <div class="row mb-3">
+                <div class="col">
+                    <button class="btn btn-light" onclick="dashboardBack()">
+                        <i class="bi bi-caret-left-fill"></i> Back
+                    </button>
+                </div>
+            </div>
+            <div class="row">
+                <div class="col">
+                    <h4>API URL Editor</h4>
+                    
+                    <button class="btn btn-light mt-2" onclick="openSettings(this)" id="settings-open-btn">
+                        <i class="bi bi-gear-wide-connected me-2"></i>
+                        Settings
+                    </button>
+
+                    <div class="mt-2 p-3 rounded shadow-sm" style="display:none" id="settings-panel">
+                        <span class="fs-3 fw-bold">Settings</span>
+                        <button class="btn align-right" onclick="closeSettings()">
+                            <i class="bi bi-x-lg"></i>
+                        </button>
+
+                        <br>
+
+                        <p class="fs-5"><b>Endpoint Not Found Response</b></p>
+                        <span><b>Status Code:</b> 404</span>
+                        <br>
+                        <textarea id="settings-not-found-response"></textarea>
+                        <button class="btn btn-light" onclick="beautify.beautify(settingsNotFoundEditor.session)">
+                            <i class="bi bi-code"></i>
+                            Beautify JSON
+                        </button>
+                    </div>
+
+                    <button class="btn btn-danger mt-2" onclick="newURL(this)" id="new-url-editor-btn">
+                        <i class="bi bi-plus-lg me-2"></i>
+                        New URL
+                    </button>
+
+                    <div id="api-endpoint-editor" class="mt-2 p-3 rounded shadow-sm" style="display:none;">
+                        <button class="btn"
+                         onclick="
+                         closeNewURL(document.querySelector('#new-url-editor-btn'));
+                         ">
+                            <i class="bi bi-x-lg"></i>
+                        </button>
+
+                        <input type="text" class="form-control api-endpoint-editor-input" value="api" disabled style="max-width: 50px">
+                        <span>/</span>
+                        <input type="text" class="form-control api-endpoint-editor-input" id="api-endpoint-editor-input" placeholder="some/url/here" onblur="newURLEndpointValidate(this)">
+
+                        <button class="btn align-right" onclick="addNewURL(document.querySelector('#new-url-editor-btn'))">
+                            <i class="bi bi-check-lg"></i>
+                        </button>
+
+                        <div class="alert alert-danger mt-2" id="alert-newurl-endpoint-error" style="display:none">
+                            <b>Error:</b> you must specify a valid API URL.
+                        </div>
+
+                        <div class="alert alert-info mt-2">
+                            <b>Note:</b> do not add query strings to the end of the url, instead customise query data below.
+                        </div>
+
+                        <span><b>Method:</b></span>
+                        <select class="form-select api-endpoint-editor-input" style="max-width: 130px" id="api-endpoint-editor-method">
+                            <option value="GET" selected>GET</option>
+                            <option value="POST">POST</option>
+                            <option value="PUT">PUT</option>
+                            <option value="DELETE">DELETE</option>
+                            <option value="PATCH">PATCH</option>
+                            <option value="HEAD">HEAD</option>
+                        </select>
+
+                        <br><br>
+
+                        <span><b>Query Data (blank rows will be ignored):</b></span>
+                        <table class="table">
+                            <col span="1" style="width: 30px">
+                            <col span="1" style="width: 50%">
+                            <col span="1" style="width: 50%">
+
+                            <tbody id="api-endpoint-editor-query-data">
+                                <tr>
+                                    <td>
+                                        <button class="btn" onclick="removeNewURLQueryDataRow(this)">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </td>
+                                    <td contenteditable="true" data-placeholder="Name"></td>
+                                    <td contenteditable="true" data-placeholder="Value"></td>
+                                </tr>
+                            </tbody>
+                        </table>
+
+                        <button class="btn" onclick="addNewURLQueryDataRow()">
+                            <i class="bi bi-plus"></i> Add Row
+                        </button>
+
+                        <br><br>
+
+                        <span><b>HTTP Response Status Code:</b></span>
+                        <input type="number" class="form-control api-endpoint-editor-input" style="max-width: 100px" placeholder="200" value="200" id="api-endpoint-editor-response-status">
+                        <br><br>
+                        <a href="https://developer.mozilla.org/en-US/docs/Web/HTTP/Status" class="link-success" target="_blank">Learn more about HTTP Response Codes <i class="bi bi-box-arrow-up-right"></i></a>
+
+                        <br>
+                        <br>
+
+                        <span><b>Response:</b></span>
+                        <div class="mt-1 mb-2" id="api-endpoint-editor-ace-parent">
+                            <textarea id="api-endpoint-editor-response"></textarea>
+
+                            <button class="btn btn-light" onclick="beautify.beautify(newURLEditor.session)">
+                                <i class="bi bi-code"></i>
+                                Beautify Code
+                            </button>
+                        </div>
+                        <div class="mt-1 mb-2" style="display: none" id="api-endpoint-editor-res-parent">
+                            <input type="url" id="api-endpoint-editor-res-input" class="form-control">
+                        </div>
+
+                        <span><b>Output Response Data As:</b></span>
+                        <select class="form-select api-endpoint-editor-input" id="api-endpoint-editor-response-type" style="max-width: 250px" onchange="changeAPIEndpointResponseLanguage(this)">
+                            <option value="json" selected>JSON</option>
+                            <option value="html">HTML</option>
+                            <option value="redirect">Redirect</option>
+                            <option value="custom-processor">Custom Processor</option>
+                        </select>
+
+                        <div class="mt-2 alert alert-secondary">
+                            <b>Note:</b> When using the 'redirect' (HTTP 307) or 'custom processor' response types, the status code will be ignored.
+                        </div>
+                    </div>
+                    
+                    <input type="text" class="form-control mt-2 mb-1" placeholder="Search..." onkeyup="searchEPList(this)" id="url-table-search-input">
+
+                    <table id="api-endpoint-editor-list" class="table">
+                        <thead>
+                            <tr>
+                                <th>URL</th>
+                                <th>Method</th>
+                                <th>Query Data</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+
+                </div>
+            </div>
+            <div class="row mt-2">
+                <div class="col">
+                    <button class="btn btn-primary btn-lg me-2" onclick="updateGithub()">
+                        <i class="bi bi-github"></i>
+                        Commit Update to Github Repository
+                    </button>
+                    <button class="btn btn-primary btn-lg me-2" onclick="generateJSONFile(configuration)">
+                        <i class="bi bi-file-earmark-text"></i> Download Mock API Config File
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div id="dashboard-github-update-panel" class="p-5 mt-4 rounded-corners shadow" style="display: none">
+            <div class="row">
+                <div class="col">
+                    <h3>GitHub Project Update</h3>
+                    <p>
+                        Please don't reload the page.
+                    </p>
+                    <code id="github-update-output"></code>
+                </div>
+            </div>
+        </div>
+
+        <div class="row mt-5 pt-3">
+            <div class="col">
+                <code>
+                    By Jack Childs 2022
+                </code><br>
+                <code>
+                    MIT License
+                </code>
+            </div>
+        </div>
+    </div>
+
+    <script src="ace-builds/src-min-noconflict/ace.js"></script>
+    <script src="ace-builds/src-min-noconflict/ext-beautify.js"></script>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js" integrity="sha384-ka7Sk0Gln4gmtz2MlQnikT1wXgYsOg+OMhuP+IlRH9sENBO0LRn5q+8nbTov4+1p" crossorigin="anonymous"></script>
+
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11.2.1/dist/sweetalert2.min.js" integrity="sha256-OVxeY1nP2DXp15LcHll2UDTcwaqvHlJ3xj1CjVLqvsY=" crossorigin="anonymous"></script>
+
+    <script src="https://cdn.jsdelivr.net/npm/file-saver@2.0.5/dist/FileSaver.min.js" integrity="sha256-xoh0y6ov0WULfXcLMoaA6nZfszdgI8w2CEJ/3k8NBIE=" crossorigin="anonymous"></script>
+
+    <script src="https://cdn.jsdelivr.net/npm/js-cookie@3.0.1/dist/js.cookie.min.js" integrity="sha256-0H3Nuz3aug3afVbUlsu12Puxva3CP4EhJtPExqs54Vg=" crossorigin="anonymous"></script>
+
+
+    <script src="js/imports.mjs" type="module"></script>
+
+    <script src="js/config-file-tools.js"></script>
+    <script src="js/main.js"></script>
+
+    <script>
+        // prompt the user to manage GitHub integration if they haven't already
+        if (
+            Cookies.get('github-repo') === undefined
+            || Cookies.get('github-branch') === undefined || Cookies.get('github-username') === undefined ||
+            Cookies.get('github-token') === undefined
+        ) {
+            Swal.fire({
+                title: 'Welcome to the dashboard!',
+                text: 'Before you can start using the dashboard, you must first configure your GitHub integration.',
+                confirmButtonText: 'Configure GitHub integration',
+                showCancelButton: true,
+                cancelButtonText: `I know what I'm doing`,
+            }).then (r => {
+                if (r.isConfirmed) {
+                    window.location.href += 'github-auth/';
+                }
+            })
+        }
+
+        // navigate to the server configuration page if cookie is
+        // set used when GitHub update is completed and user chooses 
+        // to go to the dashboard
+        if (Cookies.get('open-server-config') === '1') {
+            openServerConfig()
+            Cookies.remove('open-server-config')
+        }
+
+        function searchEPList(input) {
+            const filter = input.value.toUpperCase()
+            const table = $('#api-endpoint-editor-list')
+            const tr = table.querySelectorAll('tr')
+            tr.forEach((row, index) => {
+                const td = row.querySelectorAll('td')
+                if (index === 0) return
+                let found = false
+                td.forEach(cell => {
+                    if (cell.innerText.toUpperCase().indexOf(filter) > -1) {
+                        found = true
+                    }
+                })
+                if (found) {
+                    row.style.display = ''
+                } else {
+                    row.style.display = 'none'
+                }
+            })
+        }
+
+        window.addEventListener('update-url-table-search', () => {
+            searchEPList($('#url-table-search-input'))
+        })
+    </script>
+
+</body>
+</html>
